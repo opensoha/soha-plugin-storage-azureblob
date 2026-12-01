@@ -124,16 +124,16 @@ def copy_static_files(source, destination):
             shutil.copyfile(path, output)
 
 
-def build_web(manifest, stage):
+def build_web(manifest, stage, sdk=None):
     web = ROOT / "web"
     public = stage / "site"
     public.mkdir()
     copy_static_files(web / "public", public)
     require((public / "index.html").is_file(), "The web bundle requires web/public/index.html")
-    sdk = web / "node_modules" / "@opensoha" / "plugin-ui-sdk"
+    sdk = sdk if sdk is not None else web / "node_modules" / "@opensoha" / "plugin-ui-sdk"
     sdk_dist = next((path for path in (sdk / "dist", sdk)
                      if all((path / file).is_file() for file in SDK_WEB_FILES)), None)
-    require(sdk_dist is not None, "Install the published SDK in web/ before building")
+    require(sdk_dist is not None, "Install the UI SDK in web/ or supply its package directory with --ui-sdk")
     (public / "sdk").mkdir()
     for file in SDK_WEB_FILES:
         shutil.copyfile(sdk_dist / file, public / "sdk" / file)
@@ -180,7 +180,7 @@ def build_project(args, assets):
             platforms = tuple(dict.fromkeys(args.platform or DEFAULT_PLATFORMS))
             components["backend"] = build_backend(manifest, platforms, stage)
         if web:
-            components["web"] = build_web(manifest, stage)
+            components["web"] = build_web(manifest, stage, args.ui_sdk)
         manifest["components"] = components
         manifest_components(manifest)
         validate_schema(ROOT, "plugin-manifest", manifest)
@@ -213,6 +213,7 @@ def main():
     init.add_argument("--publisher", required=True)
     init.add_argument("--version", default="0.1.0")
     build = commands.add_parser("build", help="build components and update the root manifest")
+    build.add_argument("--ui-sdk", type=Path, help="use an explicit UI SDK package directory for the Web archive")
     build.add_argument("--platform", action="append", help="repeatable GOOS/GOARCH (default: linux/amd64 and linux/arm64)")
     sign = commands.add_parser("sign", help="sign a built and committed release")
     sign.add_argument("--private-key", type=Path, required=True)
@@ -233,6 +234,11 @@ def main():
         if args.command == "build":
             build_project(args, assets)
         elif args.command == "sign":
+            _, manifest = read_manifest(ROOT)
+            for component in ("backend", "web"):
+                if (ROOT / component).is_dir():
+                    require(component in manifest.get("components", {}),
+                            f"Run plugin.py build before signing the {component} sources")
             fingerprint = sign_release(ROOT, assets, args.repository, args.commit, args.private_key)
             print(f"Signed {args.commit} with publisher SHA-256 {fingerprint}")
         else:

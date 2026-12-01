@@ -60,7 +60,12 @@
         "tools": { "type": "array", "items": { "type": "string" } },
         "resources": { "type": "array", "items": { "type": "string" } },
         "prompts": { "type": "array", "items": { "type": "string" } },
-        "skills": { "type": "array", "items": { "type": "string" } }
+        "skills": { "type": "array", "items": { "type": "string" } },
+        "slots": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["storage.driver", "ai.auth-provider", "observe.signal-provider", "identity.credential-broker", "network.proxy-engine"] }
+        }
       },
       "additionalProperties": false
     },

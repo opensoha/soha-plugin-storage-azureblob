@@ -1,10 +1,36 @@
 {
   "id": "opensoha.azure-blob",
   "name": "Azure Blob Storage",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "publisher": "OpenSoha",
   "type": "resource-extension",
   "description": "Use an Azure Blob Storage container as a Soha object storage connection.",
+  "capabilities": {
+    "slots": [
+      "storage.driver"
+    ]
+  },
+  "extensionPoints": {
+    "resource": {
+      "diagnostics": [
+        {
+          "id": "azure-blob-diagnostics",
+          "label": "Azure Blob diagnostics",
+          "actionRef": "storage.testConnection"
+        }
+      ],
+      "actions": [
+        {
+          "id": "azure-blob-check-connection",
+          "actionRef": "storage.testConnection"
+        },
+        {
+          "id": "azure-blob-count-prefix",
+          "actionRef": "storage.listPrefix"
+        }
+      ]
+    }
+  },
   "runtime": {
     "mode": "executable-package-v1"
   },
@@ -53,15 +79,20 @@
       "platforms": {
         "linux/amd64": {
           "name": "backend-linux-amd64",
-          "byteLength": 17728349,
-          "sha256": "396b35dcdd612c592bb48f83a6db0ac5ccd840a25e71f5376a03ff390e54a7e8"
+          "byteLength": 17730460,
+          "sha256": "bf7a1609838aebffaf71a850477ee93744e1fc1caedc0845e331148a357e2f1a"
         },
         "linux/arm64": {
           "name": "backend-linux-arm64",
-          "byteLength": 16287979,
-          "sha256": "b981b98c4ee82947ca444109d93b39f82170c3e85011ed79dc2787fd964fa7fb"
+          "byteLength": 16289522,
+          "sha256": "e6af797b763df18b95291eddd1a5ed1ed292110e1aa4eb53d4c3211c33cbcb3d"
         }
       }
+    },
+    "web": {
+      "name": "web.tar.gz",
+      "byteLength": 14175,
+      "sha256": "efb430bc1d3ad450eee679c0d090207f509efcdda27b6557fd83aedc0e730c22"
     }
   }
 }

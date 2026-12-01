@@ -1,0 +1,8 @@
+{
+  "name": "@opensoha/azure-blob-diagnostics",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test diagnostics.test.js" },
+  "dependencies": { "@opensoha/plugin-ui-sdk": "0.1.0-rc.1" }
+}

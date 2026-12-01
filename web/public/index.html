@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Azure Blob diagnostics</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./diagnostics.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="product"><span class="blob-mark" aria-hidden="true"></span>Azure Blob Storage</div>
+      <h1 data-copy="title">Container diagnostics</h1>
+      <p data-copy="scope">Uses the storage connection selected in Soha.</p>
+    </header>
+
+    <p class="connection" id="connection" role="status">Connecting to Soha…</p>
+
+    <section class="ledger" aria-labelledby="checks-title">
+      <div class="section-header">
+        <div>
+          <h2 id="checks-title" data-copy="checks">Connection and streaming</h2>
+          <p data-copy="checksHint">Writes, reads, and removes a temporary blob in the configured prefix.</p>
+        </div>
+        <button id="run-probe" type="button" data-copy="run" disabled>Run checks</button>
+      </div>
+      <dl class="check-list">
+        <div>
+          <dt data-copy="reachability">Container reachability</dt>
+          <dd id="reachability" aria-live="polite">Not checked</dd>
+        </div>
+        <div>
+          <dt data-copy="stream">Chunked read-back</dt>
+          <dd>
+            <span id="stream" aria-live="polite">Not checked</span>
+            <span class="chunks" id="chunks" aria-hidden="true" hidden><i></i><i></i><i></i></span>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="ledger" aria-labelledby="inventory-title">
+      <div class="section-header">
+        <div>
+          <h2 id="inventory-title" data-copy="inventory">Prefix inventory</h2>
+          <p id="prefix-hint" data-copy="prefixHint">Counts the first 100 matches. Leave the prefix blank to use the whole connection scope.</p>
+        </div>
+      </div>
+      <form id="inventory-form">
+        <div class="prefix-field">
+          <label for="prefix" data-copy="prefix">Relative prefix</label>
+          <input id="prefix" name="prefix" type="text" maxlength="1024" aria-describedby="prefix-hint" autocomplete="off" spellcheck="false" disabled>
+        </div>
+        <button class="secondary" id="run-inventory" type="submit" data-copy="count" disabled>Count objects</button>
+      </form>
+      <div class="inventory-result" aria-live="polite">
+        <span id="inventory-status">No inventory run yet</span>
+        <span id="inventory-value" hidden></span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

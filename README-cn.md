@@ -30,7 +30,7 @@
 (cd backend && GOWORK=off go test -mod=readonly ./...)
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/python plugin.py build --platform linux/amd64 --platform linux/arm64
+.venv/bin/python plugin.py build --ui-sdk ../soha/plugin-sdk/ui --platform linux/amd64 --platform linux/arm64
 ```
 
 驱动使用已发布的 Contracts SDK v0.2.3，可以通过公开的 Go 模块代理和校验库独立构建。
@@ -38,3 +38,11 @@ python3 -m venv .venv
 构建命令将插件身份注入二进制，并在 manifest 中记录制品大小与摘要。按 [Soha 插件模板发行说明](https://github.com/opensoha/soha-plugin-template/blob/main/README-cn.md) 提交生成的 manifest，签名并使用可信发布者公钥验签。
 
 采用 [Apache-2.0 许可](./LICENSE)。
+
+## v0.2.0 存储诊断
+
+在 Soha 中选定存储连接后打开诊断面板。面板实时跟随宿主的语言、亮暗模式、画布、强调色和圆角。插件升级后，请按提示关闭面板，再从 Soha 重新打开。
+
+连接检查会列举所在容器、写入临时 Blob、按 ETag 分 3 块回读共 192 KiB，并清理临时 Blob。前缀清点只统计连接范围内首批最多 100 个匹配对象，仅显示数量及是否还有下一页。宿主负责绑定当前连接并核验每次调用的权限和插件版本。动作契约见 [英文说明](./README.md#storage-diagnostics-in-v020)。
+
+运行 `npm --prefix web test` 验证页面逻辑。源码 manifest 由构建命令写入可执行运行模式、两个 Linux 后端和 Web 资源归档的大小与摘要。签名前先构建当前版本的完整产物。
