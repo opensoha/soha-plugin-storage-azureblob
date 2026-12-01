@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -17,9 +19,16 @@ import (
 	"github.com/opensoha/soha/contracts/plugins/storagedriver"
 )
 
-const probeOwnerField = "soha_probe_owner"
+const (
+	probeOwnerField = "soha_probe_owner"
+	probeChunkBytes = 64 << 10
+	probeChunkCount = 3
+)
 
-func (azureDriver) TestConnection(ctx context.Context, binding storagedriver.Binding) (err error) {
+func (azureDriver) TestConnection(ctx context.Context, binding storagedriver.Binding) error {
+	if err := binding.Validate(); err != nil {
+		return err
+	}
 	client, err := connect(binding)
 	if err != nil {
 		return err
@@ -33,8 +42,10 @@ func (azureDriver) TestConnection(ctx context.Context, binding storagedriver.Bin
 	if _, err := pager.NextPage(ctx); err != nil {
 		return providerError(err)
 	}
+	return runStreamingProbe(ctx, client.NewBlockBlobClient(key), client.NewBlobClient(key))
+}
 
-	probe := client.NewBlockBlobClient(key)
+func runStreamingProbe(ctx context.Context, probe *blockblob.Client, reader *blob.Client) (err error) {
 	anyETag := azcore.ETag("*")
 	ifAbsent := &blob.AccessConditions{
 		ModifiedAccessConditions: &blob.ModifiedAccessConditions{IfNoneMatch: &anyETag},
@@ -46,7 +57,11 @@ func (azureDriver) TestConnection(ctx context.Context, binding storagedriver.Bin
 		return providerError(err)
 	}
 	owner := rand.Text()
-	response, uploadErr := probe.Upload(ctx, streaming.NopCloser(strings.NewReader("soha storage probe")), &blockblob.UploadOptions{
+	payload := make([]byte, probeChunkBytes*probeChunkCount)
+	rand.Read(payload)
+	contentType := "application/octet-stream"
+	response, uploadErr := probe.Upload(ctx, streaming.NopCloser(bytes.NewReader(payload)), &blockblob.UploadOptions{
+		HTTPHeaders:      &blob.HTTPHeaders{BlobContentType: &contentType},
 		Metadata:         map[string]*string{probeOwnerField: &owner},
 		AccessConditions: ifAbsent,
 	})
@@ -66,8 +81,31 @@ func (azureDriver) TestConnection(ctx context.Context, binding storagedriver.Bin
 	if response.ETag == nil {
 		return rpcError(storagedriver.CodeInternal)
 	}
-	_, readErr := probe.GetProperties(ctx, &blob.GetPropertiesOptions{AccessConditions: ifMatch(response.ETag)})
-	return providerError(readErr)
+	downloaded, err := download(ctx, reader, response.ETag, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, downloaded.Body.Close()) }()
+	if downloaded.ContentLength != int64(len(payload)) {
+		return rpcError(storagedriver.CodeInternal)
+	}
+	return verifyProbe(downloaded.Body, payload)
+}
+
+func verifyProbe(body io.Reader, expected []byte) error {
+	chunk := make([]byte, probeChunkBytes)
+	for offset := 0; offset < len(expected); offset += len(chunk) {
+		if _, err := io.ReadFull(body, chunk); err != nil {
+			return providerError(err)
+		}
+		if !bytes.Equal(chunk, expected[offset:offset+len(chunk)]) {
+			return rpcError(storagedriver.CodeInternal)
+		}
+	}
+	if _, err := io.ReadFull(body, chunk[:1]); err != io.EOF {
+		return rpcError(storagedriver.CodeInternal)
+	}
+	return nil
 }
 
 func isRejectedWrite(err error) bool {
